@@ -7,8 +7,8 @@ Event:InvokeServer(
 )
 
 -- [[ CONFIGURATION ]]
-local CORRECT_KEY = "Fishyv2"
-local DISCORD_LINK = "https://discord.gg/rajeZXgYdT"
+local CORRECT_KEY = "Fishy"
+local DISCORD_LINK = "https://discord.gg/skPJstQQhD"
 local KEY_FILE = "FishyHub_KeyData.json"           -- File to store last successful verification time
 
 -- [[ SERVICES ]]
@@ -39,9 +39,7 @@ local Config = {
     PotatoOptimizer = false,
     MenuKey = Enum.KeyCode.RightAlt,
     Theme = "Purple",
-    SpinSlot = 1,        -- Selected slot for StyleService Roll (1-10)
-    AutoSpin = false,    -- Toggle auto spin
-    UseLuckySpins = false, -- Toggle lucky spins vs regular spins
+    -- REMOVED: SpinSlot, AutoSpin, UseLuckySpins (no longer needed)
     DesyncEnabled = false,
     DesyncDuration = 0.1
 }
@@ -882,148 +880,7 @@ local function LoadMainHub()
         return frame
     end
 
-    -- Slot selector popup
-    local function AddSlotSelector(parentCard)
-        local frame = create("Frame", {Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1}, parentCard)
-        addRowDivider(frame)
-        
-        create("TextLabel", {Size = UDim2.new(0.6, 0, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1, Text = "Spin Slot", TextColor3 = Color3.fromRGB(255, 255, 255), Font = Enum.Font.GothamMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left}, frame)
-        
-        local slotBtn = create("TextButton", {
-            Size = UDim2.new(0, 80, 0, 20),
-            Position = UDim2.new(1, -90, 0.5, -10),
-            BackgroundColor3 = Color3.fromRGB(25, 25, 30),
-            Text = "Slot: " .. tostring(Config.SpinSlot),
-            TextColor3 = Color3.fromRGB(255, 255, 255),
-            Font = Enum.Font.GothamBold,
-            TextSize = 11
-        }, frame)
-        create("UICorner", {CornerRadius = UDim.new(0, 4)}, slotBtn)
-        create("UIStroke", {Color = Color3.fromRGB(40, 40, 40), Thickness = 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, slotBtn)
-        
-        local modalOverlay = nil
-        local modalCanvas = nil
-        local isClosing = false
-
-        local function reverseWarpAndDestroy()
-            if isClosing or not modalCanvas then return end
-            isClosing = true
-            local btnAbsPos = slotBtn.AbsolutePosition
-            local mainAbsPos = MainFrame.AbsolutePosition
-            local btnAbsSize = slotBtn.AbsoluteSize
-            local startPos = UDim2.new(0, btnAbsPos.X - mainAbsPos.X, 0, btnAbsPos.Y - mainAbsPos.Y)
-            local startSize = UDim2.new(0, btnAbsSize.X, 0, btnAbsSize.Y)
-            local tweenInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-            local goals = { Size = startSize, Position = startPos, GroupTransparency = 1 }
-            local tween = TweenService:Create(modalCanvas, tweenInfo, goals)
-            tween:Play()
-            tween.Completed:Connect(function()
-                if modalOverlay then
-                    modalOverlay:Destroy()
-                    modalOverlay = nil
-                    modalCanvas = nil
-                    isClosing = false
-                end
-            end)
-        end
-
-        local function openSlotSelector()
-            if modalOverlay then return end
-            isClosing = false
-            local btnAbsPos = slotBtn.AbsolutePosition
-            local mainAbsPos = MainFrame.AbsolutePosition
-            local btnAbsSize = slotBtn.AbsoluteSize
-            local startPos = UDim2.new(0, btnAbsPos.X - mainAbsPos.X, 0, btnAbsPos.Y - mainAbsPos.Y)
-            local startSize = UDim2.new(0, btnAbsSize.X, 0, btnAbsSize.Y)
-            
-            modalOverlay = create("Frame", {Size = UDim2.new(1, 0, 1, 0), Position = UDim2.new(0, 0, 0, 0), BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0.6, ZIndex = 10}, MainFrame)
-            modalOverlay.InputBegan:Connect(function(input)
-                if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                    reverseWarpAndDestroy()
-                end
-            end)
-            
-            modalCanvas = create("CanvasGroup", {
-                Size = startSize,
-                Position = startPos,
-                BackgroundColor3 = Color3.fromRGB(25, 25, 30),
-                BackgroundTransparency = 0,
-                BorderSizePixel = 0,
-                GroupTransparency = 1,
-                ZIndex = 11,
-                Active = true
-            }, modalOverlay)
-            create("UICorner", {CornerRadius = UDim.new(0, 8)}, modalCanvas)
-            local canvasGradient = Instance.new("UIGradient")
-            canvasGradient.Parent = modalCanvas
-            ApplyTheme(modalCanvas, Config.Theme)
-            
-            local contentFrame = create("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ZIndex = 11}, modalCanvas)
-            
-            create("TextLabel", {Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 0, 5), BackgroundTransparency = 1, Text = "Type slot 1-10 for auto rolling", TextColor3 = Color3.fromRGB(255, 255, 255), Font = Enum.Font.GothamBold, TextSize = 12}, contentFrame)
-            
-            local inputBox = create("TextBox", {
-                Size = UDim2.new(1, -20, 0, 30),
-                Position = UDim2.new(0, 10, 0, 45),
-                BackgroundColor3 = Color3.fromRGB(25, 25, 30),
-                Text = "",
-                PlaceholderText = "Make Sure to be on that Slot!",
-                TextColor3 = Color3.fromRGB(255, 255, 255),
-                PlaceholderColor3 = Color3.fromRGB(200, 200, 200),
-                Font = Enum.Font.GothamBold,
-                TextSize = 14,
-                ClearTextOnFocus = false
-            }, contentFrame)
-            create("UICorner", {CornerRadius = UDim.new(0, 4)}, inputBox)
-            create("UIStroke", {Color = Color3.fromRGB(80, 80, 80), Thickness = 1}, inputBox)
-            
-            local confirmBtn = create("TextButton", {
-                Size = UDim2.new(0, 60, 0, 28),
-                Position = UDim2.new(0.5, -30, 0, 85),
-                BackgroundColor3 = Color3.fromRGB(25, 25, 30),
-                Text = "Set",
-                TextColor3 = Color3.fromRGB(255, 255, 255),
-                Font = Enum.Font.GothamBold,
-                TextSize = 12
-            }, contentFrame)
-            create("UICorner", {CornerRadius = UDim.new(0, 4)}, confirmBtn)
-            create("UIStroke", {Color = Color3.fromRGB(40, 40, 40), Thickness = 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, confirmBtn)
-            
-            confirmBtn.MouseButton1Click:Connect(function()
-                local num = tonumber(inputBox.Text)
-                if num then
-                    num = math.floor(num + 0.5)
-                    num = math.clamp(num, 1, 10)
-                    Config.SpinSlot = num
-                    slotBtn.Text = "Slot: " .. tostring(num)
-                    SaveConfig()
-                    reverseWarpAndDestroy()
-                end
-            end)
-            
-            local modalCloseBtn = create("TextButton", {Size = UDim2.new(0, 20, 0, 20), Position = UDim2.new(1, -25, 0, 5), BackgroundColor3 = Color3.fromRGB(25, 25, 30), Text = "X", TextColor3 = Color3.fromRGB(255, 255, 255), Font = Enum.Font.GothamBold, TextSize = 10}, contentFrame)
-            create("UICorner", {CornerRadius = UDim.new(0, 4)}, modalCloseBtn)
-            modalCloseBtn.MouseButton1Click:Connect(function() 
-                reverseWarpAndDestroy()
-            end)
-            
-            local targetSize = UDim2.new(0, 200, 0, 125)
-            local targetPos = UDim2.new(0.5, -100, 0.5, -62)
-            local tweenInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-            local goals = { Size = targetSize, Position = targetPos, GroupTransparency = 0 }
-            TweenService:Create(modalCanvas, tweenInfo, goals):Play()
-        end
-        
-        slotBtn.MouseButton1Click:Connect(function()
-            playClickSound()
-            openSlotSelector()
-        end)
-        
-        frame.MouseEnter:Connect(function() TweenService:Create(frame, TweenInfo.new(0.15), {BackgroundTransparency = 0.96}):Play() end)
-        frame.MouseLeave:Connect(function() TweenService:Create(frame, TweenInfo.new(0.15), {BackgroundTransparency = 1}):Play() end)
-        
-        return frame
-    end
+    -- REMOVED: AddSlotSelector function (no longer needed)
 
     -- Content (farming, movement, settings)
     local farmSec = AddSection(farmPage, "Auto Farming")
@@ -1050,85 +907,9 @@ local function LoadMainHub()
         end
     end)
 
-    local styleRollRemote = game:GetService("ReplicatedStorage"):WaitForChild("Packages"):WaitForChild("_Index"):WaitForChild("sleitnick_knit@1.7.0"):WaitForChild("knit"):WaitForChild("Services"):WaitForChild("StyleService"):WaitForChild("RF"):WaitForChild("Roll")
-    
-    AddSlotSelector(farmSec)
-    
-    local spinTypeFrame = create("Frame", {Size = UDim2.new(1, 0, 0, 45), BackgroundTransparency = 1}, farmSec)
-    addRowDivider(spinTypeFrame)
-    
-    local regularBtn = create("TextButton", {
-        Size = UDim2.new(0.45, 0, 0, 26),
-        Position = UDim2.new(0.025, 0, 0.5, -13),
-        BackgroundColor3 = not Config.UseLuckySpins and Color3.fromRGB(100, 100, 255) or Color3.fromRGB(25, 25, 30),
-        Text = "Regular Spins",
-        TextColor3 = Color3.fromRGB(255, 255, 255),
-        Font = Enum.Font.GothamBold,
-        TextSize = 11
-    }, spinTypeFrame)
-    create("UICorner", {CornerRadius = UDim.new(0, 4)}, regularBtn)
-    local regularStroke = create("UIStroke", {Color = not Config.UseLuckySpins and Color3.fromRGB(150, 150, 255) or Color3.fromRGB(80, 80, 80), Thickness = 1}, regularBtn)
+    -- REMOVED: Spin slot selector, Regular/Lucky spin type UI, and Auto Spin toggle (StyleService roll loop)
+    -- The corresponding Config keys (SpinSlot, AutoSpin, UseLuckySpins) are also removed from Config table.
 
-    local luckyBtn = create("TextButton", {
-        Size = UDim2.new(0.45, 0, 0, 26),
-        Position = UDim2.new(0.525, 0, 0.5, -13),
-        BackgroundColor3 = Config.UseLuckySpins and Color3.fromRGB(100, 100, 255) or Color3.fromRGB(25, 25, 30),
-        Text = "Lucky Spins",
-        TextColor3 = Color3.fromRGB(255, 255, 255),
-        Font = Enum.Font.GothamBold,
-        TextSize = 11
-    }, spinTypeFrame)
-    create("UICorner", {CornerRadius = UDim.new(0, 4)}, luckyBtn)
-    local luckyStroke = create("UIStroke", {Color = Config.UseLuckySpins and Color3.fromRGB(150, 150, 255) or Color3.fromRGB(80, 80, 80), Thickness = 1}, luckyBtn)
-
-    local function updateSpinTypeUI()
-        if Config.UseLuckySpins then
-            TweenService:Create(luckyBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(100, 100, 255)}):Play()
-            TweenService:Create(luckyStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(150, 150, 255)}):Play()
-            TweenService:Create(regularBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(25, 25, 30)}):Play()
-            TweenService:Create(regularStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(80, 80, 80)}):Play()
-        else
-            TweenService:Create(regularBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(100, 100, 255)}):Play()
-            TweenService:Create(regularStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(150, 150, 255)}):Play()
-            TweenService:Create(luckyBtn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(25, 25, 30)}):Play()
-            TweenService:Create(luckyStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(80, 80, 80)}):Play()
-        end
-        SaveConfig()
-    end
-
-    regularBtn.MouseButton1Click:Connect(function()
-        playClickSound()
-        Config.UseLuckySpins = false
-        updateSpinTypeUI()
-    end)
-
-    luckyBtn.MouseButton1Click:Connect(function()
-        playClickSound()
-        Config.UseLuckySpins = true
-        updateSpinTypeUI()
-    end)
-
-    spinTypeFrame.MouseEnter:Connect(function() TweenService:Create(spinTypeFrame, TweenInfo.new(0.15), {BackgroundTransparency = 0.96}):Play() end)
-    spinTypeFrame.MouseLeave:Connect(function() TweenService:Create(spinTypeFrame, TweenInfo.new(0.15), {BackgroundTransparency = 1}):Play() end)
-
-    AddToggle(farmSec, "Auto Spin", "AutoSpin", function(v)
-        if v then
-            task.spawn(function()
-                while Config.AutoSpin do
-                    pcall(function() 
-                        if Config.UseLuckySpins then
-                            styleRollRemote:InvokeServer(true, Config.SpinSlot)
-                            styleRollRemote:InvokeServer(Config.SpinSlot, true)
-                        else
-                            styleRollRemote:InvokeServer(Config.SpinSlot, false)
-                        end
-                    end)
-                    task.wait(1)
-                end
-            end)
-        end
-    end)
-    
     local moveSec = AddSection(movementPage, "Movement Options")
     local function createOrUpdateHitboxes(scale)
         for _, model in ipairs(workspace:GetChildren()) do
@@ -1141,7 +922,6 @@ local function LoadMainHub()
                         ball = Instance.new("Part", model)
                         ball.Name = "Ball.001"; ball.Shape = Enum.PartType.Ball; ball.Size = Vector3.new(2, 2, 2) * scale
                         ball.CFrame = ref.CFrame; ball.Anchored = true; ball.CanCollide = false
-                        -- Use ring visibility config
                         ball.Transparency = Config.HitboxRingVisible and 0.7 or 1
                         ball.Material = Enum.Material.ForceField; ball.Color = Color3.fromRGB(255, 255, 255)
                     end
@@ -1157,7 +937,8 @@ local function LoadMainHub()
     AddToggle(moveSec, "Enable Hitbox Expander", "HitboxEnabled", function(v)
         if hitboxSliderFrame then hitboxSliderFrame.Visible = v end
     end)
-    hitboxSliderFrame = AddSlider(moveSec, "Hitbox Scale Extender", 0, 25, 5, "HitboxScale")
+    -- FIXED: Pass saved value as default
+    hitboxSliderFrame = AddSlider(moveSec, "Hitbox Scale Extender", 0, 25, Config.HitboxScale, "HitboxScale")
     hitboxSliderFrame.Visible = Config.HitboxEnabled
     
     AddToggle(moveSec, "Directional Jump", "DirectionalJump")
@@ -1166,7 +947,8 @@ local function LoadMainHub()
     AddToggle(moveSec, "Enable Air Movement", "AirMoveEnabled", function(v)
         if airMoveSliderFrame then airMoveSliderFrame.Visible = v end
     end)
-    airMoveSliderFrame = AddSlider(moveSec, "Air Movement Speed", 15, 150, 50, "AirMoveSpeed")
+    -- FIXED: Pass saved value as default
+    airMoveSliderFrame = AddSlider(moveSec, "Air Movement Speed", 15, 150, Config.AirMoveSpeed, "AirMoveSpeed")
     airMoveSliderFrame.Visible = Config.AirMoveEnabled
     
     local desyncSliderFrame
@@ -1180,7 +962,8 @@ local function LoadMainHub()
             desyncSliderFrame.Visible = v
         end
     end)
-    desyncSliderFrame = AddSlider(moveSec, "Desync Duration (s)", 0, 5, 0.1, "DesyncDuration")
+    -- FIXED: Pass saved value as default
+    desyncSliderFrame = AddSlider(moveSec, "Desync Duration (s)", 0, 5, Config.DesyncDuration, "DesyncDuration")
     desyncSliderFrame.Visible = Config.DesyncEnabled
 
     local setSec = AddSection(settingsPage, "Performance & Display")
@@ -1201,7 +984,8 @@ local function LoadMainHub()
         if fpsSliderFrame then fpsSliderFrame.Visible = v end
     end)
 
-    fpsSliderFrame = AddSlider(setSec, "FPS Limit", 1, 999, 120, "FPSLimit", function(v)
+    -- FIXED: Pass saved value as default
+    fpsSliderFrame = AddSlider(setSec, "FPS Limit", 1, 999, Config.FPSLimit, "FPSLimit", function(v)
         applyFPS()
     end)
     fpsSliderFrame.Visible = Config.FPSBooster
@@ -1218,7 +1002,8 @@ local function LoadMainHub()
         if dirLineSliderFrame then dirLineSliderFrame.Visible = v end
     end)
     
-    dirLineSliderFrame = AddSlider(setSec, "Line Thickness", 0.05, 1, 0.15, "DirectionLineThickness")
+    -- FIXED: Pass saved value as default
+    dirLineSliderFrame = AddSlider(setSec, "Line Thickness", 0.05, 1, Config.DirectionLineThickness, "DirectionLineThickness")
     dirLineSliderFrame.Visible = Config.DirectionLines
 
     -- ============================================================
