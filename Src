@@ -171,21 +171,32 @@ end
 local function MakeDraggable(frame)
     local dragging = false
     local dragInput, dragStart, startPos
-
-    local function update(input)
-        local delta = input.Position - dragStart
-        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-    end
+    local originalSize = frame.Size
+    local lastInputPos
+    local lastTrailTime = 0
 
     frame.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
             dragStart = input.Position
             startPos = frame.Position
+            lastInputPos = input.Position
             
-            input.Changed:Connect(function()
+            local inputEnded
+            inputEnded = input.Changed:Connect(function()
                 if input.UserInputState == Enum.UserInputState.End then
                     dragging = false
+                    inputEnded:Disconnect()
+                    
+                    local finalDelta = input.Position - dragStart
+                    TweenService:Create(frame, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                        Size = originalSize,
+                        Position = UDim2.new(
+                            startPos.X.Scale, startPos.X.Offset + finalDelta.X,
+                            startPos.Y.Scale, startPos.Y.Offset + finalDelta.Y
+                        ),
+                        Rotation = 0
+                    }):Play()
                 end
             end)
         end
@@ -199,7 +210,87 @@ local function MakeDraggable(frame)
     
     UserInputService.InputChanged:Connect(function(input)
         if input == dragInput and dragging then
-            update(input)
+            local delta = input.Position - dragStart
+            local velocity = input.Position - lastInputPos
+            lastInputPos = input.Position
+
+            local targetPos = UDim2.new(
+                startPos.X.Scale, startPos.X.Offset + delta.X,
+                startPos.Y.Scale, startPos.Y.Offset + delta.Y
+            )
+
+            -- Squish & Warp logic
+            local velX = math.abs(velocity.X)
+            local velY = math.abs(velocity.Y)
+            
+            local stretchX = 1 + math.clamp(velX / 50, 0, 0.15) - math.clamp(velY / 75, 0, 0.05)
+            local stretchY = 1 + math.clamp(velY / 50, 0, 0.15) - math.clamp(velX / 75, 0, 0.05)
+            
+            local targetSize = UDim2.new(
+                originalSize.X.Scale, originalSize.X.Offset * stretchX,
+                originalSize.Y.Scale, originalSize.Y.Offset * stretchY
+            )
+            
+            local diffX = targetSize.X.Offset - originalSize.X.Offset
+            local diffY = targetSize.Y.Offset - originalSize.Y.Offset
+            
+            local adjustedPos = UDim2.new(
+                targetPos.X.Scale, targetPos.X.Offset - diffX / 2,
+                targetPos.Y.Scale, targetPos.Y.Offset - diffY / 2
+            )
+            
+            local targetRotation = math.clamp(velocity.X * 0.5, -12, 12)
+
+            TweenService:Create(frame, TweenInfo.new(0.15, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+                Position = adjustedPos,
+                Size = targetSize,
+                Rotation = targetRotation
+            }):Play()
+
+            -- Trail Effect
+            if tick() - lastTrailTime > 0.04 then
+                lastTrailTime = tick()
+                
+                local trail = Instance.new("Frame")
+                trail.Size = targetSize
+                trail.Position = adjustedPos
+                trail.Rotation = targetRotation
+                trail.BackgroundColor3 = frame.BackgroundColor3
+                trail.BackgroundTransparency = 0.5
+                trail.BorderSizePixel = 0
+                trail.ZIndex = frame.ZIndex - 1
+                trail.Parent = frame.Parent
+
+                local existingCorner = frame:FindFirstChildOfClass("UICorner")
+                if existingCorner then
+                    existingCorner:Clone().Parent = trail
+                else
+                    local corner = Instance.new("UICorner")
+                    corner.CornerRadius = UDim.new(0, 10)
+                    corner.Parent = trail
+                end
+
+                local existingStroke = frame:FindFirstChildOfClass("UIStroke")
+                if existingStroke then
+                    local stroke = existingStroke:Clone()
+                    stroke.Parent = trail
+                    TweenService:Create(stroke, TweenInfo.new(0.35), {Transparency = 1}):Play()
+                end
+
+                local shrink = 6
+                local tweenInfo = TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+                local tween = TweenService:Create(trail, tweenInfo, {
+                    BackgroundTransparency = 1,
+                    Size = UDim2.new(trail.Size.X.Scale, trail.Size.X.Offset - shrink*2, trail.Size.Y.Scale, trail.Size.Y.Offset - shrink*2),
+                    Position = UDim2.new(trail.Position.X.Scale, trail.Position.X.Offset + shrink, trail.Position.Y.Scale, trail.Position.Y.Offset + shrink),
+                    Rotation = 0
+                })
+                
+                tween:Play()
+                tween.Completed:Connect(function()
+                    trail:Destroy()
+                end)
+            end
         end
     end)
 end
