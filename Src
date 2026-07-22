@@ -1,6 +1,6 @@
 -- [[ CONFIGURATION ]]
-local CORRECT_KEY = "Fishy"
-local DISCORD_LINK = "https://discord.gg/skPJstQQhD"
+local CORRECT_KEY = "Fishyv2"
+local DISCORD_LINK = "https://discord.gg/rajeZXgYdT"
 local KEY_FILE = "FishyHub_KeyData.json"           -- File to store last successful verification time
 
 -- [[ SERVICES ]]
